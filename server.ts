@@ -4,25 +4,23 @@ import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-dotenv.config();
+// Load .env.local first (local overrides), then .env
+dotenv.config({ path: ['.env.local', '.env'] });
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
+const HOST = process.env.HOST || '0.0.0.0';
 
 app.use(express.json());
 
-// Initialize Google GenAI client (server-side only)
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY || '',
-  httpOptions: {
-    headers: {
-      'User-Agent': 'aistudio-build',
-    },
-  },
-});
+// Google GenAI client (server-side only). Created only when an API key exists,
+// so local runs without a key use the deterministic fallback silently.
+const ai = process.env.GEMINI_API_KEY
+  ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
+  : null;
 
 // Helper to clamp deltas strictly between -2 and +2
 function clampDelta(val: any): number {
@@ -63,7 +61,7 @@ app.post('/api/action', async (req, res) => {
     const apiKey = process.env.GEMINI_API_KEY;
 
     // Fallback if API key is not present in local development
-    if (!apiKey) {
+    if (!apiKey || !ai) {
       console.warn('GEMINI_API_KEY não configurada. Utilizando narrativa local determinística.');
       return res.json({
         narrativa: [
@@ -208,7 +206,7 @@ async function startServer() {
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true, hmr: false },
+      server: { middlewareMode: true, hmr: false, ws: false },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -219,8 +217,8 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[A Caçada Noturna] Servidor rodando na porta ${PORT} (${isProd ? 'produção' : 'desenvolvimento'})`);
+  app.listen(PORT, HOST, () => {
+    console.log(`[A Caçada Noturna] Servidor rodando em http://localhost:${PORT} (${isProd ? 'produção' : 'desenvolvimento'})`);
   });
 }
 
