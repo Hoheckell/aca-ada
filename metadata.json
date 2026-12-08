@@ -1,0 +1,6 @@
+{
+  "name": "A Caçada Noturna",
+  "description": "Um microgerenciador de sobrevivência gótico inspirado em Reigns, ambientado no universo de Vampiro: A Máscara.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
